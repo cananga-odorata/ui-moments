@@ -89,6 +89,7 @@ const result = await build({
   chunkNames: 'chunks/[name]-[hash]',
   target: 'es2022',
   jsx: 'automatic',
+  tsconfigRaw: {compilerOptions: {jsxImportSource: 'react'}},
   minify: true,
   define: {'process.env.NODE_ENV': '"production"'},
   legalComments: 'inline',

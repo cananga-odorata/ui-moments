@@ -5,7 +5,8 @@ import {localizedText, translate} from './locale.mjs';
 import {escapeHtml as escape} from '../gallery/loaders/snippets.mjs';
 
 export const categories = [
-  {id: 'all', name: 'All'},
+  {id: 'all', name: 'Featured'},
+  {id: 'browse', name: 'Browse all'},
   {id: 'tap', name: 'Tap'},
   {id: 'drag', name: 'Drag'},
   {id: 'type', name: 'Type'},
@@ -13,7 +14,7 @@ export const categories = [
   {id: 'loading', name: 'Loading'},
   {id: 'other', name: 'Other'},
 ];
-const groupOrder = categories.slice(1, -1);
+const groupOrder = categories.slice(2, -1);
 export const otherCount = 181;
 const categoryNames = new Map(categories.map(({id, name}) => [id, name]));
 const searchIndex = new WeakMap();
@@ -122,7 +123,10 @@ export function standaloneExamplePath(item) {
 
 export function categoryMarkup(items) {
   return categories.map(({id}) => {
-    const count = id === 'all' ? items.length : id === 'other' ? otherCount : items.filter(item => item.category === id).length;
+    const count = id === 'all' ? items.length
+      : id === 'browse' ? items.length + otherCount
+      : id === 'other' ? otherCount
+      : items.filter(item => item.category === id).length;
     return `<button type="button" data-category="${id}" aria-pressed="${id === 'all'}"><span class="category-label">${escape(groupHeading(id))}</span><span class="category-count">${count}</span></button>`;
   }).join('');
 }
@@ -241,7 +245,7 @@ function normalizeSearch(text) {
 
 export function matches(item, {task = 'all', category = 'all', shape = 'all', motion = 'all', query = ''} = {}) {
   const previewMotion = item.loader || item.autoplay ? 'dynamic' : 'static';
-  if ((task !== 'all' && item.task !== task) ||
+  if ((task !== 'all' && (item.task ?? taskByType.get(item.type)) !== task) ||
       (category !== 'all' && item.category !== category) ||
       (shape !== 'all' && item.shape !== shape) ||
       (motion !== 'all' && motion !== previewMotion)) return false;

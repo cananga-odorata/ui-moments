@@ -115,7 +115,11 @@ export function mountPrompt(dialog, getPrompt, copy) {
   const close = dialog.querySelector('.close');
   const actions = document.createElement('div');
   actions.className = 'dialog-actions';
-  actions.innerHTML = '<button type="button" class="primary">Copy prompt</button>';
+  const reuse = dialog.querySelector('.reuse-actions');
+  const dialogCopy = document.createElement('button');
+  dialogCopy.type = 'button';
+  if (!reuse) dialogCopy.className = 'primary';
+  (reuse ?? actions).append(dialogCopy);
   const save = dialog.querySelector('[data-save-work]');
   close.before(actions);
   if (save) actions.append(save);
@@ -138,7 +142,6 @@ export function mountPrompt(dialog, getPrompt, copy) {
   const refresh = () => { if (preview.open) field.value = getPrompt(); };
   preview.addEventListener('toggle', refresh);
   const inlineCopy = preview.querySelector('.prompt-copy');
-  const dialogCopy = actions.querySelector('button');
   let inlineCopied = false;
   let feedbackTimer;
   function localize(){

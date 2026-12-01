@@ -41,6 +41,7 @@ test('图鉴首页默认黑色、收录 325 个示例，支持筛选、试玩和
   await page.locator('#work-search').fill('Paper Fold');
   await card('paper-fold').locator('[data-detail]').click();
   await page.locator('#detail[open]').waitFor();
+  assert.ok(await page.locator('#detail .editor + .reuse-panel').isVisible());
   assert.match(await page.locator('#code').inputValue(), /Original by UI Moments/);
   await page.locator('#close').click();
 
@@ -524,7 +525,7 @@ test('声明式首屏先按保存的浅色与中文绘制，接管保持节点�
   assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
   assert.equal(await page.locator('html').getAttribute('lang'), 'zh-CN');
   assert.equal(await magnet.locator('.ui-caption h2').textContent(), '磁吸点阵');
-  assert.equal(await page.locator('#work-search').getAttribute('placeholder'), '搜索');
+  assert.equal(await page.locator('#work-search').getAttribute('placeholder'), '搜索，例如开关或通知');
   assert.equal(await pad.locator('i').count(), 40);
   await page.evaluate(() => document.fonts.ready);
   const before = await ink.screenshot();
@@ -540,7 +541,7 @@ test('声明式首屏先按保存的浅色与中文绘制，接管保持节点�
   await page.locator('#language').click();
   assert.equal(await magnet.locator('.ui-caption h2').textContent(), 'Magnet Grid');
   assert.equal(await page.locator('#gallery-title').textContent(), 'Interactive UI Gallery');
-  assert.equal(await page.locator('#work-search').getAttribute('placeholder'), 'Search');
+  assert.equal(await page.locator('#work-search').getAttribute('placeholder'), 'Search, e.g. toggle or toast');
 });
 
 test('声明式模板未被解析时，脚本采用同一份静态控件', {timeout: 20_000}, async t => {
@@ -580,17 +581,17 @@ test('全部按点按、拖动、输入、彩色和加载动效分组，初始�
   const cards = page.locator('#ui-grid > article:not([hidden])');
   const headings = page.locator('[data-group-heading]:not([hidden])');
   assert.equal(await cards.count(), initialCardCount);
-  assert.equal(await page.locator('#ui-count[aria-live="polite"]').textContent(), '73 components');
+  assert.equal(await page.locator('#ui-count[aria-live="polite"]').textContent(), 'Showing 73 of 144 featured components');
   await revealGalleryCards(page);
   const all = await fullCatalog();
-  const groups = categories.slice(1, -1).map(({id}) => id);
+  const groups = categories.slice(2, -1).map(({id}) => id);
   const overviewIds = await cards.evaluateAll(rows => rows.map(row => row.dataset.ui));
   assert.deepEqual(overviewIds, galleryHighlights(all).map(item => item.id));
   assert.ok(!overviewIds.includes('astryx-command-palette'));
   assert.ok(overviewIds.includes('astryx-date-time-input'));
   assert.deepEqual(await headings.evaluateAll(nodes => nodes.map(node => [node.dataset.groupHeading, node.nextElementSibling.dataset.category])),
     groups.map(id => [id, id]));
-  assert.deepEqual(await page.locator('#categories .category-count').allTextContents(), ['144', '91', '12', '15', '5', '21', '181']);
+  assert.deepEqual(await page.locator('#categories .category-count').allTextContents(), ['144', '325', '91', '12', '15', '5', '21', '181']);
   assert.deepEqual(await page.locator('[data-view-all]').allTextContents(),
     ['View all 91', 'View all 15']);
   const items = new Map(all.map(item => [item.id, item]));
@@ -625,6 +626,52 @@ test('全部按点按、拖动、输入、彩色和加载动效分组，初始�
   assert.equal(loadingOrder.at(-1), 'astryx-lab-reasoning');
   await page.locator('#shapes [data-shape="States"]').click();
   assert.deepEqual(await cards.evaluateAll(rows => rows.map(row => row.dataset.ui)), ['draft-card']);
+});
+
+test('Mobile search, scope, and purpose filters keep visible results and reset in sync', {timeout: 30_000}, async t => {
+  const site = await startServer(t);
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({viewport: {width: 320, height: 750}, locale: 'en-US', hasTouch: true, reducedMotion: 'reduce'});
+  await page.goto(site);
+  await page.locator('html[data-ready="true"]').waitFor();
+  const search = page.getByRole('searchbox');
+  const purpose = page.getByRole('combobox', {name: 'Filter by purpose'});
+  const count = page.locator('#ui-count');
+  const featured = page.getByRole('button', {name: /^Featured/});
+  const browse = page.getByRole('button', {name: /^Browse all/});
+  const reset = page.getByRole('button', {name: 'Clear filters'});
+  const toolbar = page.locator('.gallery-toolbar');
+  const searchBox = await page.locator('.work-search').boundingBox();
+  const toolbarBox = await toolbar.boundingBox();
+  assert.equal(searchBox.width, toolbarBox.width);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
+  assert.equal(await featured.getAttribute('aria-pressed'), 'true');
+  assert.ok(await count.isVisible());
+
+  await browse.click();
+  await page.getByText('325 components', {exact: true}).waitFor();
+  await purpose.selectOption('feedback');
+  await search.fill('toast');
+  await page.locator('[data-ui="fluent-toast"]:visible').waitFor();
+  assert.equal(await browse.getAttribute('aria-pressed'), 'true');
+  await search.fill('missing example');
+  await page.getByText('No components match these filters.').waitFor();
+  assert.equal(await count.textContent(), '0 components');
+  await reset.click();
+  assert.equal(await search.inputValue(), '');
+  assert.equal(await purpose.inputValue(), 'all');
+  assert.equal(await featured.getAttribute('aria-pressed'), 'true');
+  assert.equal(await search.evaluate(input => input === document.activeElement), true);
+  assert.equal(await reset.isVisible(), false);
+
+  await page.locator('[data-ui="ink-switch"] [data-detail]').click();
+  const dialog = page.locator('#component-detail[open]');
+  await dialog.waitFor();
+  const actions = dialog.locator('.component-preview + .component-meta + .reuse-panel');
+  assert.ok(await actions.getByRole('link', {name: 'Download standalone HTML'}).isVisible());
+  assert.ok(await actions.getByRole('button', {name: 'Copy HTML'}).isVisible());
+  assert.ok(await actions.getByRole('link', {name: /View source/}).isVisible());
 });
 
 test('滚动目标暂时留在视口之外时，卡片检查仍能推进到下一个批次', {timeout: 15_000}, async t => {
@@ -749,7 +796,7 @@ test('其他目录失败可重试，保留收藏和可用的直达链接', {time
 
   await page.locator('#gallery-favorites').click();
   await page.getByText('Loading other components…').waitFor();
-  assert.equal(await page.locator('#ui-count').textContent(), '1 components');
+  assert.equal(await page.locator('#ui-count').textContent(), '1 component');
   unblock();
   const retry = page.getByRole('button', {name: 'Retry loading'});
   await retry.waitFor();

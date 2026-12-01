@@ -35,13 +35,17 @@ const highlights=galleryHighlights(featured);
 const truncatedGroups=new Set(featured.map(item=>item.category)
   .filter(id=>highlights.filter(item=>item.category===id).length<featured.filter(item=>item.category===id).length));
 const viewAllButtons=new Map();
-let otherItems=[],otherState,otherHash,otherAttempts=0,showHighlights=false;
+let otherState,otherHash,otherAttempts=0,showHighlights=false;
 const reduced=matchMedia('(prefers-reduced-motion:reduce)');
 const search=$('#work-search');
+const purpose=$('#purpose');
+const resetFilters=$('#reset-filters');
 const params=new URLSearchParams(location.search);
 search.value=params.get('q')??search.value;
+const view=params.get('view');
 
-let playing=!reduced.matches,category='all',shape='all';
+let lastQuery=search.value.trim();
+let playing=!reduced.matches,category=view==='browse'||(lastQuery&&view!=='featured')?'browse':'all',shape='all';
 let component=null,componentTrigger=null,opening=null;
 let loaderItemId,closingForHash=false;
 let componentVisit=0,stopComponentPreview,componentPreviewState;
@@ -80,8 +84,8 @@ async function loadOther(){
   otherAttempts++;
   otherState='loading';
   try{
-    ({otherWorks:otherItems}=await import(url.href));
-    for(const item of otherItems){
+    const {otherWorks}=await import(url.href);
+    for(const item of otherWorks){
       items.push(item);
       itemsById.set(item.id,item);
     }
@@ -229,7 +233,7 @@ function fillWideRows(){
     let used=0,previous;
     for(const {item,element} of visibleCards){
       const span=item.previewSize?2:1;
-      if(category==='all'&&item.category!==previous?.item.category)used=0;
+      if(groupedResults()&&item.category!==previous?.item.category)used=0;
       // Fill a spare column before a wide card without changing reading order.
       if(span===2&&used===columns-1){
         next.add(previous.element);
@@ -239,7 +243,7 @@ function fillWideRows(){
       previous={item,element};
     }
     if(previous&&nextItem?.previewSize&&used===columns-1&&
-      (category!=='all'||nextItem.category===previous.item.category))next.add(previous.element);
+      (!groupedResults()||nextItem.category===previous.item.category))next.add(previous.element);
   }
   for(const element of rowFillers)if(!next.has(element))element.removeAttribute('data-fill-row');
   for(const element of next)if(!rowFillers.has(element))element.dataset.fillRow='';
@@ -589,8 +593,12 @@ function renderShapes(){
 
 let resultCount=0;
 function localizeResults(){
-  $('#ui-count').textContent=t('{count} components',{count:resultCount});
-  if(resultCount===0)$('#empty-message').textContent=t(favorites.only&&!search.value.trim()&&category==='all'
+  const status=$('#ui-count');
+  const message=showHighlights
+    ?t('Showing {count} of {total} featured components',{count:resultCount,total:featured.length})
+    :t(resultCount===1?'1 component':'{count} components',{count:resultCount});
+  if(status.textContent!==message)status.textContent=message;
+  if(resultCount===0)$('#empty-message').textContent=t(favorites.only&&!search.value.trim()&&purpose.value==='all'&&category==='all'
     ?'No favorites yet.':'No components match these filters.');
 }
 
@@ -617,9 +625,13 @@ function localizeViewAll(button){
   button.setAttribute('aria-label',t('View all {count} · {category}',{count,category:groupHeading(button.dataset.viewAll)}));
 }
 
+function groupedResults(){
+  return category==='all'||category==='browse';
+}
+
 function syncHeadings(){
   const visible=new Set();
-  if(category==='all'){
+  if(groupedResults()){
     for(const {item,element} of visibleCards){
       const id=item.category;
       if(visible.has(id))continue;
@@ -729,33 +741,41 @@ function appendCards(){
 
 function filter(){
   const query=search.value.trim();
-  const needsOther=category==='other'||Boolean(query)||Boolean(otherHash)||
-    (favorites.only&&favorites.some(mayBeOther));
+  const task=purpose.value;
+  const needsOther=category==='browse'||category==='other'||Boolean(otherHash)||
+    (category==='all'&&favorites.only&&favorites.some(mayBeOther));
   if(needsOther&&!otherState)void loadOther();
   updateOtherFeedback(needsOther);
-  const unfiltered=!query&&!favorites.only;
+  const unfiltered=!query&&task==='all'&&!favorites.only;
   showHighlights=unfiltered&&category==='all';
-  const inScope=unfiltered?featured:items.filter(item=>
-    matches(item,{query})&&(!favorites.only||favorites.has(item.id)));
+  const inScope=unfiltered?items:items.filter(item=>
+    matches(item,{query,task})&&(!favorites.only||favorites.has(item.id)));
   const counts=new Map();
   for(const {category:id} of inScope)counts.set(id,(counts.get(id)||0)+1);
+  const otherMatches=counts.get('other')||0;
+  counts.set('all',inScope.length-otherMatches);
+  counts.set('browse',unfiltered?featured.length+otherCount:inScope.length);
+  if(unfiltered)counts.set('other',otherCount);
   for(const button of categoryButtons.querySelectorAll('[data-category]')){
     const id=button.dataset.category;
     setPressed(button,id===category);
     const label=button.querySelector('.category-count');
-    const count=String(id==='all'?inScope.length:id==='other'&&unfiltered?otherCount:counts.get(id)||0);
+    const count=String(counts.get(id)||0);
     if(label.textContent!==count)label.textContent=count;
   }
   for(const button of shapeButtons.children)setPressed(button,button.dataset.shape===shape);
-  if(showHighlights)results=highlights;
-  else if(unfiltered&&category==='other')results=otherItems;
-  else results=inScope.filter(item=>(category==='all'||item.category===category)&&(shape==='all'||item.shape===shape));
+  const scope=category==='all'&&favorites.only?'browse':category;
+  results=showHighlights?highlights:inScope.filter(item=>{
+    const inCategory=scope==='browse'||(scope==='all'?item.category!=='other':item.category===scope);
+    return inCategory&&(shape==='all'||item.shape===shape);
+  });
   const firstIds=new Set(results.slice(0,initialCardCount).map(item=>item.id));
   for(const card of cards.values())setCardVisibility(card,firstIds.has(card.item.id));
   visibleCards=[];
   resultCount=results.length;
   grid.toggleAttribute('data-wide-only',resultCount>0&&results.every(item=>item.previewSize));
   empty.hidden=resultCount!==0||!otherFeedback.hidden;
+  resetFilters.hidden=unfiltered&&groupedResults()&&shape==='all';
   galleryEnd.hidden=resultCount<=initialCardCount;
   localizeResults();
   appendCards();
@@ -774,7 +794,9 @@ function selectCategory(next){
 
 categoryButtons.addEventListener('click',event=>{
   const button=event.target.closest('[data-category]');
-  if(button)selectCategory(button.dataset.category);
+  if(!button)return;
+  selectCategory(button.dataset.category);
+  updateBrowseUrl();
 });
 grid.addEventListener('click',event=>{
   const button=event.target.closest('[data-view-all]');
@@ -794,7 +816,10 @@ shapeButtons.addEventListener('click',event=>{
   filter();
 });
 function updateSearch(){
-  filter();
+  const query=search.value.trim();
+  if(query&&!lastQuery&&category==='all')selectCategory('browse');
+  else filter();
+  lastQuery=query;
   clearTimeout(browseUrlTimer);
   browseUrlTimer=setTimeout(updateBrowseUrl,250);
 }
@@ -802,9 +827,11 @@ search.addEventListener('input',event=>{
   if(!event.isComposing)updateSearch();
 });
 search.addEventListener('compositionend',updateSearch);
-$('#reset-filters').addEventListener('click',()=>{
+purpose.addEventListener('change',filter);
+resetFilters.addEventListener('click',()=>{
   category=shape='all';
-  search.value='';
+  purpose.value='all';
+  search.value=lastQuery='';
   renderShapes();
   updateBrowseUrl();
   if(favorites.only)$('#gallery-favorites').click();
@@ -819,10 +846,12 @@ function replaceLocation(url){
 function updateBrowseUrl(){
   clearTimeout(browseUrlTimer);
   const url=new URL(location.href);
-  url.searchParams.delete('view');
   url.searchParams.delete('source');
   url.searchParams.delete('task');
   const query=search.value.trim();
+  if(category==='browse'&&!query)url.searchParams.set('view','browse');
+  else if(category==='all'&&query)url.searchParams.set('view','featured');
+  else url.searchParams.delete('view');
   if(query)url.searchParams.set('q',query);
   else url.searchParams.delete('q');
   if(url.href!==location.href)replaceLocation(url);

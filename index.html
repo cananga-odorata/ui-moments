@@ -101,23 +101,36 @@
   </section>
   <section id="works" aria-label="UI components" data-i18n="aria-label">
     <div class="gallery-toolbar">
-      <div id="categories" role="group" aria-label="Filter by category" data-i18n="aria-label"><!-- gallery categories --></div>
+      <label class="work-search">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4 4"/></svg>
+        <span class="sr-only" data-i18n="text">Search UI</span>
+        <input id="work-search" type="search" placeholder="Search, e.g. toggle or toast" autocomplete="off" data-i18n="placeholder">
+        <kbd aria-hidden="true">/</kbd>
+      </label>
+      <select id="purpose" aria-label="Filter by purpose" data-i18n="aria-label">
+        <option value="all" data-i18n="text">Any purpose</option>
+        <option value="input" data-i18n="text">Controls</option>
+        <option value="navigation" data-i18n="text">Navigation</option>
+        <option value="feedback" data-i18n="text">Feedback</option>
+        <option value="progress" data-i18n="text">Progress and loading</option>
+        <option value="content" data-i18n="text">Content</option>
+        <option value="data" data-i18n="text">Data</option>
+        <option value="motion" data-i18n="text">Motion</option>
+      </select>
       <div class="tool-actions">
-        <label class="work-search">
-          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4 4"/></svg>
-          <span class="sr-only" data-i18n="text">Search UI</span>
-          <input id="work-search" type="search" placeholder="Search" autocomplete="off" data-i18n="placeholder">
-          <kbd aria-hidden="true">/</kbd>
-        </label>
         <button id="motion" type="button" aria-pressed="false">Pause motion</button>
         <button id="gallery-favorites" type="button" aria-pressed="false" title="Favorites" data-i18n="title">
           <svg data-bookmark-mark viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v16l-6-4-6 4z"/></svg>
           <span data-i18n="text">Favorites</span>
         </button>
       </div>
+      <div id="categories" role="group" aria-label="Filter by category" data-i18n="aria-label"><!-- gallery categories --></div>
     </div>
     <div class="gallery-refinements">
-      <p id="ui-count" class="sr-only" aria-live="polite"></p>
+      <div class="gallery-result-summary">
+        <p id="ui-count" aria-live="polite"></p>
+        <button id="reset-filters" type="button" data-i18n="text" hidden>Clear filters</button>
+      </div>
       <div id="shape-row" class="shape-row" hidden><span id="shape-label" data-shape-label data-i18n="text">Shape</span><div id="shapes" role="group" aria-labelledby="shape-label"></div></div>
     </div>
     <div id="other-feedback" class="other-feedback" hidden>
@@ -129,7 +142,6 @@
     <div id="gallery-end" aria-hidden="true" hidden></div>
     <div id="empty" class="empty" hidden>
       <p id="empty-message" data-i18n="text">No components match your search.</p>
-      <button id="reset-filters" type="button" data-i18n="text">Clear filters</button>
     </div>
   </section>
 </main>
@@ -140,7 +152,7 @@
         <a class="site-brand" href="index.html"><span class="site-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg></span><span>UI Moments</span></a>
         <p data-i18n="text">An open-source gallery of UI interactions and motion.</p>
       </div>
-      <nav aria-label="Explore" data-i18n="aria-label"><strong data-i18n="text">Explore</strong><a href="./#works" data-i18n="text">All UI</a></nav>
+      <nav aria-label="Explore" data-i18n="aria-label"><strong data-i18n="text">Explore</strong><a href="./?view=browse#works" data-i18n="text">Browse all</a></nav>
       <nav aria-label="Project" data-i18n="aria-label"><strong data-i18n="text">Project</strong><a href="https://github.com/guanmo-ai/ui-moments" target="_blank" rel="noopener" data-i18n="text">GitHub repository</a><a href="https://github.com/guanmo-ai/ui-moments/blob/main/CREDITS.md" target="_blank" rel="noopener" data-i18n="text">Credits</a></nav>
       <nav aria-label="Community" data-i18n="aria-label"><strong data-i18n="text">Community</strong><a href="https://github.com/guanmo-ai/ui-moments/issues/new/choose" target="_blank" rel="noopener" data-i18n="text">Report an issue</a><a href="https://github.com/guanmo-ai/ui-moments/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener" data-i18n="text">Contribute</a><a href="https://x.com/guanmo_ai" target="_blank" rel="noopener">@guanmo_ai</a></nav>
     </div>
@@ -154,14 +166,15 @@
       <button type="button" class="save-work" data-save-work aria-pressed="false" aria-label="Save component"><svg data-bookmark-mark viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v16l-6-4-6 4z"/></svg></button>
       <button id="close" class="close" type="button" autofocus aria-label="Close animation details" data-i18n="aria-label">×</button>
     </div>
-    <div class="code-toolbar loader-actions">
-      <div class="code-tabs" role="tablist" aria-label="Code format" data-i18n="aria-label"><button id="tab-html" role="tab" aria-selected="true" aria-controls="code-panel" type="button" data-format="html">HTML + CSS</button><button id="tab-react" role="tab" aria-selected="false" aria-controls="code-panel" tabindex="-1" type="button" data-format="react">React</button></div>
-      <div class="code-actions"><button id="download" class="primary" type="button">Download HTML</button><button id="copy" type="button" data-i18n="text">Copy code</button><button type="button" data-copy-link data-i18n="text">Copy link</button></div>
-    </div>
     <div class="editor">
       <section class="large-preview" aria-label="Animation preview" data-i18n="aria-label"><div id="selected-preview"></div><p lang="en" id="detail-description"></p></section>
       <section class="settings" aria-label="Animation settings" data-i18n="aria-label"><div class="settings-head"><h3 data-i18n="text">Animation settings</h3><button id="reset" type="button" data-i18n="text">Reset</button></div><div id="controls"></div></section>
     </div>
+    <section class="reuse-panel" aria-labelledby="loader-reuse-title">
+      <h3 id="loader-reuse-title" data-i18n="text">Use this example</h3>
+      <div class="code-tabs" role="tablist" aria-label="Code format" data-i18n="aria-label"><button id="tab-html" role="tab" aria-selected="true" aria-controls="code-panel" type="button" data-format="html">HTML + CSS</button><button id="tab-react" role="tab" aria-selected="false" aria-controls="code-panel" tabindex="-1" type="button" data-format="react">React</button></div>
+      <div class="reuse-actions"><button id="download" class="primary" type="button">Download HTML</button><button id="copy" type="button" data-i18n="text">Copy code</button><button type="button" data-copy-link data-i18n="text">Copy link</button></div>
+    </section>
     <section class="code-section" aria-label="Code" data-i18n="aria-label">
       <p id="code-help">Save as an .html file and open it in a browser.</p>
       <div id="code-panel" role="tabpanel" aria-labelledby="tab-html"><textarea lang="en" id="code" aria-label="Example code" readonly spellcheck="false" wrap="off" data-i18n="aria-label"></textarea></div>
@@ -175,11 +188,6 @@
     <button type="button" class="save-work" data-save-work aria-pressed="false" aria-label="Save component"><svg data-bookmark-mark viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v16l-6-4-6 4z"/></svg></button>
     <button id="component-close" class="close" type="button" autofocus aria-label="Close component details" data-i18n="aria-label">×</button>
   </div>
-  <div class="component-actions">
-    <span id="component-reuse" hidden><a id="component-download" class="primary" download data-i18n="text">Download standalone HTML</a></span>
-    <a id="component-source" target="_blank" rel="noopener" data-i18n="text">View source ↗</a>
-    <a id="component-open" target="_blank" rel="noopener" data-i18n="text">Open demo ↗</a>
-  </div>
   <div class="component-preview">
     <iframe id="component-frame" title="Interactive component" allow="fullscreen; clipboard-write" data-i18n="title"></iframe>
     <div class="component-preview-feedback" id="component-preview-feedback" hidden>
@@ -189,9 +197,17 @@
   </div>
   <div class="component-meta">
     <p lang="en" id="component-description"></p>
-    <button id="component-copy" type="button">Copy HTML</button>
-    <button type="button" data-copy-link data-i18n="text">Copy link</button>
+    <a id="component-open" target="_blank" rel="noopener" data-i18n="text">Open demo ↗</a>
   </div>
+  <section class="reuse-panel" aria-labelledby="component-reuse-title">
+    <h3 id="component-reuse-title" data-i18n="text">Use this example</h3>
+    <div class="reuse-actions">
+      <span id="component-reuse" hidden><a id="component-download" class="primary" download data-i18n="text">Download standalone HTML</a></span>
+      <button id="component-copy" type="button">Copy HTML</button>
+      <a id="component-source" target="_blank" rel="noopener" data-i18n="text">View source ↗</a>
+      <button type="button" data-copy-link data-i18n="text">Copy link</button>
+    </div>
+  </section>
 </dialog>
 <!-- /gallery dialogs -->
 <script type="module" src="assets/original-cards.mjs"></script>

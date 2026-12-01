@@ -5,44 +5,6 @@ const sun='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-wid
 const moon='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M16.5 12.2A7 7 0 0 1 7.8 3.5a7 7 0 1 0 8.7 8.7Z"/></svg>';
 export const themeIcons={dark:sun,light:moon};
 
-function setupCategoryMarker(categories,reducedMotion){
-  const allowMotion=()=>!reducedMotion.matches&&document.getElementById('motion')?.getAttribute('aria-pressed')!=='true';
-  const marker=document.createElement('span');
-  marker.className='category-marker';
-  marker.setAttribute('aria-hidden','true');
-  let previousTab,slide;
-
-  function positionMarker(){
-    const tab=categories.querySelector('[data-category][aria-pressed="true"]');
-    if(!tab)return;
-    const previous=marker.getBoundingClientRect();
-    const target=tab.getBoundingClientRect();
-    const left=`${tab.offsetLeft}px`,width=`${tab.offsetWidth}px`;
-    if(previousTab===tab&&marker.isConnected&&marker.style.left===left&&marker.style.width===width)return;
-
-    slide?.cancel();
-    marker.style.left=left;
-    marker.style.width=width;
-    if(!marker.isConnected)categories.append(marker);
-    if(previousTab&&previousTab!==tab&&previous.width&&target.width&&allowMotion()){
-      const delta=previous.left-target.left;
-      const origin=delta<0?'right center':'left center';
-      slide=marker.animate([
-        {transform:`translateX(${delta+(delta<0?previous.width-target.width:0)}px) scaleX(${previous.width/target.width})`,transformOrigin:origin},
-        {transform:'scaleX(1.24)',transformOrigin:origin,offset:.61},
-        {transform:'scaleX(.94)',transformOrigin:origin,offset:.83},
-        {transform:'none',transformOrigin:origin},
-      ],{duration:360,easing:'cubic-bezier(.21,.65,.31,1)'});
-    }
-    previousTab=tab;
-  }
-
-  new MutationObserver(positionMarker).observe(categories,{childList:true,subtree:true,attributes:true,attributeFilter:['aria-pressed']});
-  new ResizeObserver(positionMarker).observe(categories);
-  document.fonts.ready.then(positionMarker);
-  document.getElementById('motion')?.addEventListener('click',()=>{if(!allowMotion())slide?.cancel();});
-}
-
 export function setupSite(){
   const root=document.documentElement,button=document.getElementById('theme'),header=document.getElementById('top');
   const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -69,8 +31,6 @@ export function setupSite(){
     const search=document.getElementById('search')||document.getElementById('work-search');
     if(search){event.preventDefault();search.focus();}
   });
-  const categories=document.getElementById('categories');
-  if(categories)setupCategoryMarker(categories,reducedMotion);
 }
 
 export function setupGalleryFavorites(onChange){
